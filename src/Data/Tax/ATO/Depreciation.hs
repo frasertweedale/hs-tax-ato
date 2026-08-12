@@ -1,3 +1,18 @@
+-- This file is part of hs-tax-ato
+-- Copyright (C) 2024-2026  Fraser Tweedale
+--
+-- hs-tax-ato is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU Affero General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU Affero General Public License for more details.
+--
+-- You should have received a copy of the GNU Affero General Public License
+-- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 {-|
 
@@ -13,8 +28,10 @@ module Data.Tax.ATO.Depreciation
   , primeCostMethod
   , depreciationSchedule
   , declineInValue
+  , remainingValue
   ) where
 
+import Data.Foldable (fold)
 import Data.Proxy (Proxy(..))
 
 import Data.Time (Day, Year, diffDays, fromGregorian)
@@ -85,3 +102,18 @@ declineInValue proxy asset =
   case dropWhile ((< fromProxy proxy) . fst) (depreciationSchedule asset) of
     (y,r):_ | y == fromProxy proxy  -> r
     _                               -> Money 0
+
+-- | Calculate the remaining value at the __start__ of the given
+-- financial year.  This is useful when some event causes the
+-- entire remaining value to become immediately deductible (e.g.
+-- loan establishment costs when the loan is discharged or refinanced
+-- before 5 years has elapsed).
+remainingValue
+  :: (FinancialYear y, Fractional a, Ord a)
+  => Proxy y -> DepreciatingAsset a -> Money a
+remainingValue proxy asset@(DepreciatingAsset _ cost _ _) =
+  cost $-$ soFar
+  where
+    soFar =
+      fold . fmap snd . takeWhile ((< fromProxy proxy) . fst)
+      $ depreciationSchedule asset

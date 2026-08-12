@@ -1,3 +1,18 @@
+## Next
+
+### Features
+
+- Added function `Data.Tax.ATO.Depreciation.remainingValue`, which
+  calculates remaining value at the start of the given financial
+  year.  This is useful when all remaining value becomes immediately
+  deductible for some reason.
+
+  ```haskell
+  remainingValue
+    :: (FinancialYear y, Fractional a, Ord a)
+    => Proxy y -> DepreciatingAsset a -> Money a
+  ```
+
 ## Version 2026.1.1
 
 ### Bug fixes
