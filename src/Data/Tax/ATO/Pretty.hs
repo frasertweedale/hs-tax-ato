@@ -54,12 +54,12 @@ formatMoney :: Money Rational -> P.Doc
 formatMoney (Money x) =
   P.text (replicate (colWidthMoney - length amount) ' ' <> amount)
   where
-    (iPart, fPart) = properFraction (x * 100) :: (Integer, Rational)
+    (iPart, fPart) = properFraction (abs x * 100) :: (Integer, Rational)
     iPart' = if fPart >= 0.5 then iPart + 1 else iPart
     digits = reverse (show iPart')
-    cents = case reverse (take 2 digits) of [] -> "00" ; [c] -> c:"0" ; s -> s
+    cents = case reverse (take 2 digits) of [] -> "00" ; [c] -> '0':[c] ; s -> s
     dollars = case drop 2 digits of "" -> "0" ; s -> reverse (putCommas s)
-    amount = dollars <> "." <> cents
+    amount = (if signum x == -1 then "-" else "") <> dollars <> "." <> cents
     putCommas (a:b:c:d:rest) | d /= '-' = a:b:c:',':putCommas (d:rest)
     putCommas rest                      = rest
 
